@@ -1,59 +1,122 @@
-"""OpenStreetMap restaurant discovery through the public Overpass API."""
+"""Restaurant discovery through the Photon OpenStreetMap search API."""
 import json
 import math
+import ssl
+import sys
 import urllib.parse
 import urllib.request
+from pathlib import Path
 
-OVERPASS_URL = "https://overpass-api.de/api/interpreter"
+
+PHOTON_REVERSE_URL = "https://photon.komoot.io/reverse"
+
+RESTAURANT_AMENITIES = ("restaurant", "fast_food", "cafe", "food_court")
 
 
-def search_restaurants(lat, lon, radius_m, cuisines=None, vegetarian=False, halal=False, open_now=False, weekday=None, minute_of_day=None, timeout=25):
-    """Return restaurants within radius, with normalized OSM tags and coordinates."""
-    query = f"""[out:json][timeout:20];
-    (node[amenity~\"^(restaurant|fast_food|cafe|food_court)$\"](around:{radius_m},{lat},{lon});
-     way[amenity~\"^(restaurant|fast_food|cafe|food_court)$\"](around:{radius_m},{lat},{lon});
-     relation[amenity~\"^(restaurant|fast_food|cafe|food_court)$\"](around:{radius_m},{lat},{lon}););
-    out center tags;"""
-    request = urllib.request.Request(OVERPASS_URL, data=urllib.parse.urlencode({"data": query}).encode(), headers={"User-Agent": "LaWaynMVP/1.0 (restaurant discovery)", "Content-Type": "application/x-www-form-urlencoded"})
-    with urllib.request.urlopen(request, timeout=timeout) as response:
+def _ssl_context():
+    """Use system trust roots, with the MSYS2 CA bundle as a Windows fallback."""
+    context = ssl.create_default_context()
+    if context.get_ca_certs():
+        return context
+
+    # MSYS2's UCRT Python can have an empty OpenSSL trust store even when the
+    # distribution CA bundle is installed at the MSYS root.
+    msys_bundle = Path(sys.base_prefix).parent / "usr" / "ssl" / "cert.pem"
+    if msys_bundle.is_file():
+        return ssl.create_default_context(cafile=str(msys_bundle))
+    return context
+
+
+def search_restaurants(lat, lon, radius_m, cuisines=None, vegetarian=False,
+                       halal=False, open_now=False, weekday=None,
+                       minute_of_day=None, timeout=20):
+    """Find nearby OSM food places and normalize them for the app's deck."""
+    params = [
+        ("lon", lon),
+        ("lat", lat),
+        ("radius", max(1, math.ceil(radius_m / 1000))),
+        ("distance_sort", "true"),
+        ("limit", 100),
+        ("lang", "en"),
+    ]
+    params.extend(("osm_tag", f"amenity:{amenity}") for amenity in RESTAURANT_AMENITIES)
+    url = f"{PHOTON_REVERSE_URL}?{urllib.parse.urlencode(params)}"
+    request = urllib.request.Request(
+        url,
+        headers={"User-Agent": "LaWaynMVP/1.0 (restaurant discovery)", "Accept": "application/json"},
+    )
+    with urllib.request.urlopen(request, timeout=timeout, context=_ssl_context()) as response:
         payload = json.loads(response.read().decode("utf-8"))
+
+
     wanted = {item.lower() for item in (cuisines or [])}
     found, seen = [], set()
-    for element in payload.get("elements", []):
-        tags = element.get("tags", {})
-        name = tags.get("name")
-        if not name:
+    for feature in payload.get("features", []):
+        properties = feature.get("properties", {})
+        point = feature.get("geometry", {}).get("coordinates", [])
+        if len(point) < 2 or not properties.get("name"):
             continue
-        raw_cuisine = tags.get("cuisine", "")
+
+        rlon, rlat = float(point[0]), float(point[1])
+        distance = round(_distance(lat, lon, rlat, rlon))
+        if distance > radius_m:
+            continue
+
+        extra = properties.get("extra") or {}
+        raw_cuisine = str(properties.get("cuisine") or extra.get("cuisine") or "")
         cuisine = raw_cuisine.replace(";", ", ").replace("_", " ")
-        cuisine_parts = {part.strip().lower().replace(" ", "_") for part in raw_cuisine.split(";") if part.strip()}
+        cuisine_parts = {part.strip().lower().replace(" ", "_")
+                         for part in raw_cuisine.split(";") if part.strip()}
         if wanted and not wanted.intersection(cuisine_parts):
             continue
-        if vegetarian and tags.get("diet:vegetarian") not in ("yes", "only", "limited"):
+
+        vegetarian_tag = str(properties.get("diet:vegetarian") or extra.get("diet:vegetarian") or "")
+        halal_tag = str(properties.get("diet:halal") or extra.get("diet:halal") or "")
+        if vegetarian and vegetarian_tag not in ("yes", "only", "limited"):
             continue
-        if halal and tags.get("diet:halal") not in ("yes", "only", "limited"):
+        if halal and halal_tag not in ("yes", "only", "limited"):
             continue
-        opening_hours = tags.get("opening_hours", "")
-        if open_now and not _is_open(opening_hours, weekday, minute_of_day):
+
+        opening_hours = str(properties.get("opening_hours") or extra.get("opening_hours") or "")
+        if open_now and opening_hours and not _is_open(opening_hours, weekday, minute_of_day):
             continue
-        point = element if "lat" in element else element.get("center", {})
-        if "lat" not in point or "lon" not in point:
-            continue
-        rlat, rlon = float(point["lat"]), float(point["lon"])
-        key = f"osm-{element.get('type')}-{element.get('id')}"
+
+        osm_type = str(properties.get("osm_type") or "N").lower()
+        osm_id = properties.get("osm_id")
+        key = f"osm-{osm_type}-{osm_id}" if osm_id is not None else f"photon-{rlat}-{rlon}"
         if key in seen:
             continue
         seen.add(key)
-        found.append({"osm_id": key, "name": name, "cuisine": cuisine or "Local food", "category": tags.get("amenity", "restaurant").replace("_", " ").title(), "lat": rlat, "lon": rlon, "distance_m": round(_distance(lat, lon, rlat, rlon)), "address": ", ".join(filter(None, [tags.get("addr:street"), tags.get("addr:housenumber"), tags.get("addr:city")])), "opening_hours": opening_hours, "is_vegetarian": tags.get("diet:vegetarian", ""), "is_halal": tags.get("diet:halal", ""), "osm_url": f"https://www.openstreetmap.org/{element.get('type')}/{element.get('id')}"})
+
+        amenity = properties.get("osm_value") or "restaurant"
+        category = str(amenity).replace("_", " ").title()
+        address = ", ".join(filter(None, [
+            " ".join(filter(None, [properties.get("housenumber"), properties.get("street")])),
+            properties.get("city") or properties.get("locality"),
+        ]))
+        found.append({
+            "osm_id": key,
+            "name": properties["name"],
+            "cuisine": cuisine or "Local food",
+            "category": category,
+            "lat": rlat,
+            "lon": rlon,
+            "distance_m": distance,
+            "address": address,
+            "opening_hours": opening_hours,
+            "is_vegetarian": vegetarian_tag,
+            "is_halal": halal_tag,
+            "osm_url": f"https://www.openstreetmap.org/{osm_type}/{osm_id}" if osm_id is not None else "",
+        })
     return sorted(found, key=lambda item: (item["distance_m"], item["name"].lower()))
 
 
 def _distance(lat1, lon1, lat2, lon2):
-    radius = 6371000
+    radius = 6_371_000
     p1, p2 = math.radians(lat1), math.radians(lat2)
-    dp, dl = math.radians(lat2-lat1), math.radians(lon2-lon1)
-    a = math.sin(dp/2)**2 + math.cos(p1)*math.cos(p2)*math.sin(dl/2)**2
-    return radius * 2 * math.atan2(math.sqrt(a), math.sqrt(1-a))
+    dp, dl = math.radians(lat2 - lat1), math.radians(lon2 - lon1)
+    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return radius * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
 
 
 def _is_open(hours, weekday, minute):
@@ -83,7 +146,8 @@ def _is_open(hours, weekday, minute):
                     i, end = day_names.index(first), day_names.index(last)
                     while True:
                         days.add(day_names[i])
-                        if i == end: break
+                        if i == end:
+                            break
                         i = (i + 1) % 7
                 elif span in day_names:
                     days.add(span)
@@ -94,7 +158,8 @@ def _is_open(hours, weekday, minute):
                 continue
             start, end = interval.strip().split("-", 1)
             try:
-                a = int(start[:2])*60+int(start[3:5]); b = int(end[:2])*60+int(end[3:5])
+                a = int(start[:2]) * 60 + int(start[3:5])
+                b = int(end[:2]) * 60 + int(end[3:5])
             except (ValueError, IndexError):
                 continue
             if a <= minute < b or (b < a and minute >= a):

@@ -151,16 +151,23 @@ def search_api(group_id):
             if weekday not in range(7) or minute not in range(1440): raise ValueError
         except (TypeError, ValueError):
             from datetime import datetime
-            current = datetime.now(); weekday, minute = (current.weekday()+1)%7, current.hour*60+current.minute
+            current = datetime.now(); weekday, minute = current.weekday(), current.hour*60+current.minute
         places = api_client.search_restaurants(lat,lon,radius,cuisines,filters["vegetarian"],filters["halal"],filters["open_now"],weekday,minute)
-        if not places: return error_response("No restaurants matched. Try a larger radius or fewer filters.")
+        if len(places) < 3:
+            return error_response("At least 3 restaurants must match. Try a larger radius or fewer filters.")
         random.SystemRandom().shuffle(places)
         title = validators.text(data.get("title") or "Dinner decision", "Session name", 2, 80)
         sid = models.create_session(group_id,session["user_id"],title,lat,lon,radius,filters,places)
         return jsonify(redirect=url_for("session_page",session_id=sid), count=len(places)) if request.is_json else redirect(url_for("session_page",session_id=sid))
     except validators.ValidationError as exc: return error_response(str(exc))
     except Exception as exc:
-        app.logger.exception("OpenStreetMap search failed")
+        app.logger.exception("Photon restaurant search failed")
+        local_request = request.remote_addr in {"127.0.0.1", "::1"}
+        if request.is_json and (os.environ.get("FLASK_DEBUG") == "1" or local_request):
+            diagnostic = f"{type(exc).__name__}: {exc}"
+            return jsonify(
+                error=f"Restaurant search failed locally ({diagnostic}).",
+            ), 502
         return error_response("Restaurant search is temporarily unavailable. Please try again in a moment.", 502)
 
 

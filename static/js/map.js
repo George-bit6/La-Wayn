@@ -19,9 +19,10 @@
     e.preventDefault(); const form=e.currentTarget, button=document.querySelector('#search-button'), error=document.querySelector('#search-error');
     button.disabled=true;button.innerHTML='Finding nearby spots…';error.textContent='';
     const body=Object.fromEntries(new FormData(form)); body.cuisines=[...form.querySelectorAll('[name=cuisines]:checked')].map(x=>x.value);
-    const now=new Date(); body.local_weekday=now.getDay(); body.local_minute=now.getHours()*60+now.getMinutes();
+    const now=new Date(); body.local_weekday=(now.getDay()+6)%7; body.local_minute=now.getHours()*60+now.getMinutes();
     for(const key of ['open_now','vegetarian','halal']) body[key]=form.querySelector(`[name=${key}]`).checked;
-    try {const response=await fetch(form.action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const result=await response.json();if(!response.ok)throw Error(result.error||'Could not search.');location.href=result.redirect;}
+    try {const response=await fetch(form.action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const result=await response.json();if(!response.ok)throw Error(result.diagnostic?`${result.error} (${result.diagnostic})`:result.error||'Could not search.');location.href=result.redirect;}
     catch(err){error.textContent=err.message;button.disabled=false;button.innerHTML='Find the deck <span>↗</span>';}
   });
 })();
+
