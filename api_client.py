@@ -9,6 +9,7 @@ from pathlib import Path
 
 
 PHOTON_REVERSE_URL = "https://photon.komoot.io/reverse"
+
 RESTAURANT_AMENITIES = ("restaurant", "fast_food", "cafe", "food_court")
 
 
@@ -30,31 +31,23 @@ def search_restaurants(lat, lon, radius_m, cuisines=None, vegetarian=False,
                        halal=False, open_now=False, weekday=None,
                        minute_of_day=None, timeout=20):
     """Find nearby OSM food places and normalize them for the app's deck."""
-    features = []
-    last_error = None
-    for amenity in RESTAURANT_AMENITIES:
-        params = [
-            ("lon", lon),
-            ("lat", lat),
-            ("osm_tag", f"amenity:{amenity}"),
-            ("radius", max(1, math.ceil(radius_m / 1000))),
-            ("distance_sort", "true"),
-            ("limit", 50),
-            ("lang", "en"),
-        ]
-        url = f"{PHOTON_REVERSE_URL}?{urllib.parse.urlencode(params)}"
-        request = urllib.request.Request(
-            url,
-            headers={"User-Agent": "LaWaynMVP/1.0 (restaurant discovery)", "Accept": "application/json"},
-        )
-        try:
-            with urllib.request.urlopen(request, timeout=timeout, context=_ssl_context()) as response:
-                features.extend(json.loads(response.read().decode("utf-8")).get("features", []))
-        except Exception as exc:
-            last_error = exc
-    if not features and last_error:
-        raise last_error
-    payload = {"features": features}
+    params = [
+        ("lon", lon),
+        ("lat", lat),
+        ("radius", max(1, math.ceil(radius_m / 1000))),
+        ("distance_sort", "true"),
+        ("limit", 100),
+        ("lang", "en"),
+    ]
+    params.extend(("osm_tag", f"amenity:{amenity}") for amenity in RESTAURANT_AMENITIES)
+    url = f"{PHOTON_REVERSE_URL}?{urllib.parse.urlencode(params)}"
+    request = urllib.request.Request(
+        url,
+        headers={"User-Agent": "LaWaynMVP/1.0 (restaurant discovery)", "Accept": "application/json"},
+    )
+    with urllib.request.urlopen(request, timeout=timeout, context=_ssl_context()) as response:
+        payload = json.loads(response.read().decode("utf-8"))
+
 
     wanted = {item.lower() for item in (cuisines or [])}
     found, seen = [], set()

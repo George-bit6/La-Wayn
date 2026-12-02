@@ -25,3 +25,4 @@
     catch(err){error.textContent=err.message;button.disabled=false;button.innerHTML='Find the deck <span>↗</span>';}
   });
 })();
+

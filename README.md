@@ -38,3 +38,4 @@ static/           CSS and browser JavaScript
 ```
 
 The MVP uses short-interval polling for live session updates; it does not require a WebSocket service.
+

@@ -167,7 +167,7 @@ def search_api(group_id):
             return jsonify(
                 error=f"Restaurant search failed locally ({diagnostic}).",
             ), 502
-        return jsonify(error=f"Search failed: {type(exc).__name__}: {exc}"), 502
+        return error_response("Restaurant search is temporarily unavailable. Please try again in a moment.", 502)
 
 
 @app.get("/sessions/<int:session_id>")
