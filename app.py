@@ -161,6 +161,11 @@ def search_api(group_id):
     except validators.ValidationError as exc: return error_response(str(exc))
     except Exception as exc:
         app.logger.exception("OpenStreetMap search failed")
+        if app.debug and request.is_json:
+            return jsonify(
+                error="Restaurant search is temporarily unavailable. Please try again in a moment.",
+                diagnostic=f"{type(exc).__name__}: {exc}",
+            ), 502
         return error_response("Restaurant search is temporarily unavailable. Please try again in a moment.", 502)
 
 
@@ -218,3 +223,4 @@ def place_detail(place_id):
 
 if __name__ == "__main__":
     app.run(debug=os.environ.get("FLASK_DEBUG") == "1", port=int(os.environ.get("PORT",5000)))
+
