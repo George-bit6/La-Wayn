@@ -15,7 +15,7 @@ python reset_db.py
 python app.py
 ```
 
-Open http://127.0.0.1:5000. The first registered account can create a group and share its invite code. Restaurant discovery uses the public OpenStreetMap Overpass API and requires an internet connection. Set `SECRET_KEY` and `DATABASE_PATH` in the environment for deployment.
+Open http://127.0.0.1:5000. The first registered account can create a group and share its invite code. Restaurant discovery uses Photon, a public OpenStreetMap search service, and requires an internet connection. Photon’s public demo may throttle heavy traffic and does not guarantee availability; for a larger deployment, run a Photon instance or choose a hosted places provider. Set `SECRET_KEY` and `DATABASE_PATH` in the environment for deployment.
 
 ## MVP flow
 
@@ -30,7 +30,7 @@ Open http://127.0.0.1:5000. The first registered account can create a group and 
 ```text
 app.py            Flask routes and controller
 models.py         SQLite schema and data access
-api_client.py     OpenStreetMap Overpass client
+api_client.py     Photon OpenStreetMap places client
 validators.py     Server-side input validation
 reset_db.py       Development database reset utility
 templates/        Jinja views
@@ -38,3 +38,4 @@ static/           CSS and browser JavaScript
 ```
 
 The MVP uses short-interval polling for live session updates; it does not require a WebSocket service.
+
