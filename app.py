@@ -160,11 +160,12 @@ def search_api(group_id):
         return jsonify(redirect=url_for("session_page",session_id=sid), count=len(places)) if request.is_json else redirect(url_for("session_page",session_id=sid))
     except validators.ValidationError as exc: return error_response(str(exc))
     except Exception as exc:
-        app.logger.exception("OpenStreetMap search failed")
-        if app.debug and request.is_json:
+        app.logger.exception("Photon restaurant search failed")
+        local_request = request.remote_addr in {"127.0.0.1", "::1"}
+        if request.is_json and (os.environ.get("FLASK_DEBUG") == "1" or local_request):
+            diagnostic = f"{type(exc).__name__}: {exc}"
             return jsonify(
-                error="Restaurant search is temporarily unavailable. Please try again in a moment.",
-                diagnostic=f"{type(exc).__name__}: {exc}",
+                error=f"Restaurant search failed locally ({diagnostic}).",
             ), 502
         return error_response("Restaurant search is temporarily unavailable. Please try again in a moment.", 502)
 
