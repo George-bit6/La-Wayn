@@ -10,7 +10,7 @@ import api_client
 class SearchRestaurantsTests(unittest.TestCase):
     @patch("api_client._ssl_context", return_value=None)
     @patch("api_client.urllib.request.urlopen")
-    def test_queries_all_food_categories_in_one_request(self, urlopen, _ssl_context):
+    def test_open_now_keeps_places_without_listed_hours(self, urlopen, _ssl_context):
         response = io.BytesIO(json.dumps({
             "features": [{
                 "type": "Feature",
@@ -25,7 +25,7 @@ class SearchRestaurantsTests(unittest.TestCase):
         }).encode("utf-8"))
         urlopen.return_value = response
 
-        places = api_client.search_restaurants(0, 0, 3000)
+        places = api_client.search_restaurants(0, 0, 3000, open_now=True, weekday=2, minute_of_day=720)
 
         urlopen.assert_called_once()
         request = urlopen.call_args.args[0]
@@ -38,6 +38,7 @@ class SearchRestaurantsTests(unittest.TestCase):
         ])
         self.assertEqual(params["radius"], ["3"])
         self.assertEqual(places[0]["name"], "Test Cafe")
+        self.assertEqual(places[0]["opening_hours"], "")
 
 
 if __name__ == "__main__":

@@ -78,7 +78,7 @@ def search_restaurants(lat, lon, radius_m, cuisines=None, vegetarian=False,
             continue
 
         opening_hours = str(properties.get("opening_hours") or extra.get("opening_hours") or "")
-        if open_now and not _is_open(opening_hours, weekday, minute_of_day):
+        if open_now and opening_hours and not _is_open(opening_hours, weekday, minute_of_day):
             continue
 
         osm_type = str(properties.get("osm_type") or "N").lower()

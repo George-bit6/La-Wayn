@@ -151,9 +151,10 @@ def search_api(group_id):
             if weekday not in range(7) or minute not in range(1440): raise ValueError
         except (TypeError, ValueError):
             from datetime import datetime
-            current = datetime.now(); weekday, minute = (current.weekday()+1)%7, current.hour*60+current.minute
+            current = datetime.now(); weekday, minute = current.weekday(), current.hour*60+current.minute
         places = api_client.search_restaurants(lat,lon,radius,cuisines,filters["vegetarian"],filters["halal"],filters["open_now"],weekday,minute)
-        if not places: return error_response("No restaurants matched. Try a larger radius or fewer filters.")
+        if len(places) < 3:
+            return error_response("At least 3 restaurants must match. Try a larger radius or fewer filters.")
         random.SystemRandom().shuffle(places)
         title = validators.text(data.get("title") or "Dinner decision", "Session name", 2, 80)
         sid = models.create_session(group_id,session["user_id"],title,lat,lon,radius,filters,places)
