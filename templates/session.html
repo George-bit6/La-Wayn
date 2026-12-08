@@ -1,149 +1,75 @@
 {% extends 'base.html' %}
-{% block title %}
-  {{ data.session.title }}
-  · La Wayn?
-{% endblock %}
+{% from '_steps.html' import steps %}
+{% block title %}{{ data.session.title }} · La Wayn?{% endblock %}
 {% block head %}
   <meta name="session-id" content="{{ data.session.id }}">
   <meta name="current-user" content="{{ session.get('user_id') }}">
 {% endblock %}
 {% block content %}
-  <a class="back-link" href="{{ url_for('group_detail',group_id=data.session.group_id) }}">
-    ←
-    {{ data.session.group_name }}
-  </a>
+  <div class="page-top">
+    <a class="back-link" href="{{ url_for('group_detail',group_id=data.session.group_id) }}">← {{ data.session.group_name }}</a>
+    {{ steps(3) }}
+  </div>
   <section class="swipe-header">
     <div>
-      <span class="eyebrow">
-        <span class="live-dot">
-        </span>
-        {{ 'QUICK RUNOFF' if data.session.state == 'runoff' else 'GROUP SWIPE SESSION' }}
-      </span>
-      <h1>
-        {{ data.session.title }}
-      </h1>
-      <p>
-        {{ data.members|length }}
-        people deciding together
-        <span class="member-dots">
-          {% for member in data.members %}
-            <i title="{{ member.name }}">
-              {{ member.name[:1]|upper }}
-            </i>
-          {% endfor %}
-        </span>
-      </p>
+      <span class="eyebrow"><span class="live-dot"></span> {{ 'QUICK RUNOFF' if data.session.state == 'runoff' else 'GROUP SWIPE SESSION' }}</span>
+      <h1>{{ data.session.title }}</h1>
+      <p>{{ data.members|length }} people deciding together</p>
     </div>
-    <div class="round-badge">
-      ROUND
-      <b>
-        {{ data.session.round_no }}
-      </b>
-    </div>
+    <div class="round-badge">ROUND <b>{{ data.session.round_no }}</b></div>
   </section>
-  <section id="outcome" class="outcome hidden" aria-live="polite">
-  </section>
+
+  <section id="outcome" class="outcome hidden" aria-live="polite"></section>
+
   <section class="swipe-layout">
-    <aside class="vote-status">
-      <span class="eyebrow">
-        YOUR CREW
-      </span>
+    <div class="deck-column">
+      <div class="deck-progress">
+        <span id="progress-label">Loading deck…</span>
+        <div class="progress-track"><span id="progress-bar"></span></div>
+      </div>
+      <div class="deck-stack">
+        <div id="restaurant-card" class="restaurant-card">
+          <div class="card-art">
+            <svg class="plate" viewBox="0 0 160 100" fill="none" stroke="#121a19" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><ellipse cx="84" cy="56" rx="38" ry="20" fill="#121a19"/><ellipse cx="80" cy="50" rx="38" ry="20" fill="#fff"/><ellipse cx="80" cy="50" rx="20" ry="10" fill="#eef1f0"/><path d="M124 20v58M134 20c-8 4-8 24 0 26v32M34 20v58M28 20v15a6 6 0 0 0 12 0V20"/></svg>
+            <span class="card-category"></span>
+          </div>
+          <div class="restaurant-info">
+            <div class="rating-pill hidden"></div>
+            <h2 class="restaurant-name"></h2>
+            <p class="restaurant-cuisine"></p>
+            <div class="restaurant-meta"></div>
+            <a class="maps-link" target="_blank" rel="noopener">Open in Google Maps ↗</a>
+          </div>
+          <div class="swipe-actions">
+            <div><button class="vote-button no-button" data-vote="no" aria-label="Pass">✕</button><span>Pass</span></div>
+            <div><button class="vote-button yes-button" data-vote="yes" aria-label="Yes">♥</button><span>Yes</span></div>
+          </div>
+        </div>
+      </div>
+      <p class="swipe-hint">Drag the card, tap the buttons, or use ← → keys.</p>
+      <div id="empty-deck" class="empty-card hidden">
+        <b>You're all caught up.</b>
+        <span>Waiting for the rest of your crew.</span>
+      </div>
+    </div>
+
+    <aside class="chunk-card vote-status">
+      <span class="eyebrow">Your crew</span>
       <div id="member-list">
         {% for member in data.members %}
           <div class="member-row" data-member="{{ member.id }}">
-            <span class="member-avatar">
-              {{ member.name[:1]|upper }}
-            </span>
-            <span>
-              {{ member.name }}
-              {% if member.id == session.get('user_id') %}
-                <small>
-                  (you)
-                {% endif %}
-              </small>
-            </span>
-            <span class="member-vote">
-              …
-            </span>
+            <span class="member-avatar">{{ member.name[:1]|upper }}</span>
+            <span>{{ member.name }}{% if member.id == session.get('user_id') %} <small>(you)</small>{% endif %}</span>
+            <span class="member-vote">…</span>
           </div>
         {% endfor %}
       </div>
-      <div class="vote-legend">
-        <span>
-          ♥ yes
-        </span>
-        <span>
-          … thinking
-        </span>
-      </div>
+      <div class="vote-legend"><span>♥ yes</span><span>… thinking</span></div>
       <div class="filter-summary">
-        <b>
-          Search settings
-        </b>
-        <small>
-          {{ data.session.radius_m }}
-          m away
-        </small>
-        <small>
-          Everyone swipes at their own pace. The deck updates live.
-        </small>
+        <b>Search settings</b>
+        <small>{{ data.session.radius_m }} m radius</small>
       </div>
     </aside>
-    <div class="deck-column">
-      <div class="deck-progress">
-        <span id="progress-label">
-          Loading deck…
-        </span>
-        <div class="progress-track">
-          <span id="progress-bar">
-          </span>
-        </div>
-      </div>
-      <div id="restaurant-card" class="restaurant-card">
-        <div class="card-art">
-          <div class="food-illustration">
-            🍽️
-          </div>
-          <span class="card-category">
-          </span>
-        </div>
-        <div class="restaurant-info">
-          <div class="rating-pill hidden">
-          </div>
-          <h2 class="restaurant-name">
-          </h2>
-          <p class="restaurant-cuisine">
-          </p>
-          <div class="restaurant-meta">
-          </div>
-          <a class="osm-link" target="_blank" rel="noopener">
-            View on OpenStreetMap ↗
-          </a>
-        </div>
-        <div class="swipe-actions">
-          <button class="vote-button no-button" data-vote="no" aria-label="Pass">
-            ×
-          </button>
-          <span>
-            PASS
-          </span>
-          <button class="vote-button yes-button" data-vote="yes" aria-label="Yes">
-            ♥
-          </button>
-          <span>
-            YES
-          </span>
-        </div>
-      </div>
-      <div id="empty-deck" class="empty-card hidden">
-        <b>
-          You're all caught up.
-        </b>
-        <span>
-          Waiting for the rest of your crew.
-        </span>
-      </div>
-    </div>
   </section>
 {% endblock %}
 {% block scripts %}

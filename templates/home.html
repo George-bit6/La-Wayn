@@ -1,196 +1,184 @@
 {% extends 'base.html' %}
-{% block title %}
-  La Wayn? — Pick together
-{% endblock %}
+{% from '_logo.html' import logo %}
+{% block title %}La Wayn? — Pick together{% endblock %}
+{% block main_class %}bleed{% endblock %}
 {% block content %}
+{% if not user %}
+  {# ───────────── Landing ───────────── #}
   <section class="hero">
-    <div class="hero-copy">
-      <span class="eyebrow">
-        <span class="live-dot">
-        </span>
-        LESS DEBATE, MORE DINNER
-      </span>
-      <h1>
-        So…
-        <em>
-          La Wayn?
-        </em>
-      </h1>
-      <p class="hero-lede">
-        The group chat has 47 opinions and still no plan. Let everyone swipe, and meet in the middle.
-      </p>
-      {% if not user %}
-        <a href="{{ url_for('signup') }}" class="button">
-          Get your group together
-          <span>
-            ↗
-          </span>
-        </a>
-        <p class="fine-print">
-          Free for your crew. No more “you pick.”
-        </p>
-      {% else %}
-        <a class="button" href="#groups">
-          Find your people
-          <span>
-            ↓
-          </span>
-        </a>
-      {% endif %}
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <h1 class="hero-logo">{{ logo('lg', tagline='Swipe. Match. Eat.') }}</h1>
+        <p class="hero-tag">Dinner, decided together.</p>
+        <p class="hero-lede">Everyone swipes. The first place your whole crew says yes to wins.</p>
+        <div class="hero-actions">
+          <a href="{{ url_for('signup') }}" class="button">Get your crew together</a>
+          <a href="{{ url_for('login') }}" class="button button-ghost">I have an account</a>
+        </div>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <svg viewBox="0 0 420 430" fill="none" stroke="#121a19" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+          <ellipse cx="210" cy="398" rx="150" ry="18" fill="#121a19" opacity=".14" stroke="none"/>
+          <!-- back card -->
+          <g transform="rotate(-13 160 250)">
+            <rect x="78" y="108" width="190" height="260" rx="18" fill="#121a19"/>
+            <rect x="72" y="100" width="190" height="260" rx="18" fill="#d6dcdb"/>
+          </g>
+          <!-- middle card -->
+          <g transform="rotate(-4 200 250)">
+            <rect x="118" y="104" width="190" height="260" rx="18" fill="#121a19"/>
+            <rect x="112" y="96" width="190" height="260" rx="18" fill="#eef1f0"/>
+          </g>
+          <!-- front card -->
+          <g transform="rotate(7 240 250)">
+            <rect x="158" y="102" width="196" height="268" rx="18" fill="#121a19"/>
+            <rect x="152" y="94" width="196" height="268" rx="18" fill="#fff"/>
+            <rect x="166" y="108" width="168" height="120" rx="11" fill="#9fe0d6"/>
+            <circle cx="250" cy="170" r="38" fill="#fff"/>
+            <circle cx="250" cy="170" r="24" fill="#eef1f0"/>
+            <path d="M200 140v60M193 140v18a7 7 0 0 0 14 0v-18M300 140c-10 6-10 30 0 34v26"/>
+            <path d="M168 248h110M168 266h70" stroke-width="5"/>
+            <circle cx="208" cy="320" r="20" fill="#fff"/>
+            <path d="M201 313l14 14M215 313l-14 14"/>
+            <circle cx="292" cy="320" r="20" fill="#0f766e"/>
+            <path d="M292 330c-10-7-14-11-14-16a6 6 0 0 1 14-3 6 6 0 0 1 14 3c0 5-4 9-14 16z" fill="#fff" stroke-width="2.5"/>
+          </g>
+          <!-- pin -->
+          <g transform="translate(330 92)">
+            <path d="M6 -52c32 0 54 23 54 50 0 35-54 76-54 76s-54-41-54-76c0-27 22-50 54-50z" fill="#121a19"/>
+            <path d="M0 -60c32 0 54 23 54 50 0 35-54 76-54 76s-54-41-54-76c0-27 22-50 54-50z" fill="#14b8a6"/>
+            <circle cx="0" cy="-10" r="19" fill="#fff"/>
+          </g>
+          <!-- stamp -->
+          <g transform="rotate(-14 86 300)">
+            <rect x="34" y="276" width="104" height="46" rx="8" fill="#fff"/>
+            <text x="86" y="308" text-anchor="middle" font-family="Inter Tight, sans-serif" font-weight="900" font-size="24" fill="#0f766e" stroke="none">YES ×5</text>
+          </g>
+          <!-- sparkles -->
+          <path d="M62 64l6 16 16 6-16 6-6 16-6-16-16-6 16-6z" fill="#fff"/>
+          <path d="M376 250l4 10 10 4-10 4-4 10-4-10-10-4 10-4z" fill="#fff"/>
+        </svg>
+      </div>
     </div>
-    <div class="hero-art" aria-hidden="true">
-      <div class="art-orbit orbit-one">
+    <svg class="wave" viewBox="0 0 1440 48" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 24 Q 45 0 90 24 T 180 24 T 270 24 T 360 24 T 450 24 T 540 24 T 630 24 T 720 24 T 810 24 T 900 24 T 990 24 T 1080 24 T 1170 24 T 1260 24 T 1350 24 T 1440 24 V48 H0Z" fill="var(--grey-50)"/>
+      <path d="M0 24 Q 45 0 90 24 T 180 24 T 270 24 T 360 24 T 450 24 T 540 24 T 630 24 T 720 24 T 810 24 T 900 24 T 990 24 T 1080 24 T 1170 24 T 1260 24 T 1350 24 T 1440 24" fill="none" stroke="var(--ink)" stroke-width="3"/>
+    </svg>
+  </section>
+
+  <section class="band" id="why">
+    <div class="wrap split">
+      <div class="split-art" aria-hidden="true">
+        <svg viewBox="0 0 420 320" fill="none" stroke="#121a19" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+          <g><rect x="26" y="34" width="150" height="58" rx="16" fill="#121a19"/><rect x="20" y="26" width="150" height="58" rx="16" fill="#fff"/><path d="M48 84l-8 20 26-20" fill="#fff"/><text x="95" y="62" text-anchor="middle" font-family="Inter, sans-serif" font-weight="600" font-size="18" fill="#121a19" stroke="none">idk, you pick</text></g>
+          <g><rect x="236" y="14" width="150" height="58" rx="16" fill="#121a19"/><rect x="230" y="6" width="150" height="58" rx="16" fill="#d6dcdb"/><path d="M350 64l10 20-28-20" fill="#d6dcdb"/><text x="305" y="42" text-anchor="middle" font-family="Inter, sans-serif" font-weight="600" font-size="18" fill="#121a19" stroke="none">pizza again?</text></g>
+          <g><rect x="66" y="146" width="130" height="58" rx="16" fill="#121a19"/><rect x="60" y="138" width="130" height="58" rx="16" fill="#fff"/><path d="M80 196l-6 20 24-20" fill="#fff"/><text x="125" y="174" text-anchor="middle" font-family="Inter, sans-serif" font-weight="600" font-size="18" fill="#121a19" stroke="none">anything 🤷</text></g>
+          <path d="M200 110c40 10 60 40 70 80" stroke-dasharray="2 10" stroke-width="4"/>
+          <path d="M260 182l10 12 8-15"/>
+          <g transform="translate(300 226)">
+            <circle cx="6" cy="8" r="62" fill="#121a19"/>
+            <circle cx="0" cy="0" r="62" fill="#14b8a6"/>
+            <path d="M-24 2l16 16 32-34" stroke="#fff" stroke-width="9"/>
+          </g>
+        </svg>
       </div>
-      <div class="art-orbit orbit-two">
-      </div>
-      <div class="art-card card-back">
-        <span>
-          🍜
-        </span>
-        <b>
-          noodles?
-        </b>
-      </div>
-      <div class="art-card card-front">
-        <span>
-          🥙
-        </span>
-        <b>
-          this one.
-        </b>
-        <small>
-          5 friends agree
-        </small>
-      </div>
-      <div class="art-stamp">
-        YES
-        <br>
-        × 5
-      </div>
-      <div class="art-spark spark-a">
-        ✳
-      </div>
-      <div class="art-spark spark-b">
-        ✦
-      </div>
-      <div class="art-pin">
-        ↗
+      <div class="split-copy">
+        <h2>No more “you pick.”</h2>
+        <p>Your group chat has 47 opinions and still no plan. La Wayn? turns that into a quick shared deck of nearby places. Everyone swipes privately, at their own pace, and the app finds where you agree.</p>
+        <p>If nothing gets a unanimous yes, your top picks go into a quick runoff round.</p>
       </div>
     </div>
   </section>
-  {% if user %}
-    <section id="groups" class="section-block">
-      <div class="section-heading">
-        <div>
-          <span class="eyebrow">
-            YOUR PEOPLE
-          </span>
-          <h2>
-            Pick a crew
-          </h2>
-        </div>
-        <span class="muted">
-          {{ user.name }}
-        </span>
+
+  <section class="band" id="how">
+    <div class="wrap">
+      <h2 class="section-title">How it works</h2>
+      <div class="step-cards">
+        <article class="chunk-card">
+          <div class="icon-tile" aria-hidden="true">
+            <svg viewBox="0 0 160 100" fill="none" stroke="#121a19" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M0 50h160" stroke-width="2.5"/><path d="M84 18c16 0 27 11 27 25 0 18-27 38-27 38S57 61 57 43c0-14 11-25 27-25z" fill="#121a19"/><path d="M80 14c16 0 27 11 27 25 0 18-27 38-27 38S53 57 53 39c0-14 11-25 27-25z" fill="#fff"/><circle cx="80" cy="39" r="9" fill="#14b8a6"/></svg>
+          </div>
+          <h3>Drop a pin</h3>
+          <p>Choose your area, a radius and any cravings: cuisine, open now, vegetarian or halal.</p>
+        </article>
+        <article class="chunk-card">
+          <div class="icon-tile" aria-hidden="true">
+            <svg viewBox="0 0 160 100" fill="none" stroke="#121a19" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M0 50h160" stroke-width="2.5"/><rect x="52" y="22" width="40" height="56" rx="7" fill="#d6dcdb" transform="rotate(-14 72 50)"/><rect x="74" y="24" width="40" height="56" rx="7" fill="#121a19" transform="rotate(10 94 52)"/><rect x="70" y="20" width="40" height="56" rx="7" fill="#fff" transform="rotate(10 90 48)"/><path d="M88 52c-6-4-8-6-8-9a3.5 3.5 0 0 1 8-2 3.5 3.5 0 0 1 8 2c0 3-2 5-8 9z" fill="#14b8a6" stroke-width="2"/></svg>
+          </div>
+          <h3>Swipe your way</h3>
+          <p>Everyone gets the same shuffled deck. Swipe right for yes, left to pass. Nobody sees your vote early.</p>
+        </article>
+        <article class="chunk-card">
+          <div class="icon-tile" aria-hidden="true">
+            <svg viewBox="0 0 160 100" fill="none" stroke="#121a19" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M0 50h160" stroke-width="2.5"/><ellipse cx="84" cy="56" rx="34" ry="18" fill="#121a19"/><ellipse cx="80" cy="50" rx="34" ry="18" fill="#fff"/><ellipse cx="80" cy="50" rx="18" ry="9" fill="#9fe0d6"/><path d="M118 22v52M128 22c-8 4-8 22 0 24v28M36 22v52M30 22v14a6 6 0 0 0 12 0V22"/></svg>
+          </div>
+          <h3>Go eat</h3>
+          <p>The first place everyone said yes to is your spot. Rate it afterwards so the crew remembers.</p>
+        </article>
       </div>
+    </div>
+  </section>
+
+  <section class="band band-cta">
+    <div class="wrap cta">
+      <h2>Ready when your crew is.</h2>
+      <a href="{{ url_for('signup') }}" class="button">Create a free account</a>
+    </div>
+  </section>
+
+{% else %}
+  {# ───────────── Signed-in dashboard ───────────── #}
+  <section class="hero hero-compact">
+    <div class="wrap">
+      <span class="eyebrow">Your crews</span>
+      <h1 class="dash-title">Hey {{ user.name.split(' ')[0] }}, la wayn tonight?</h1>
+      <p class="hero-lede">Pick a crew to start a session, or set up a new one.</p>
+    </div>
+    <svg class="wave" viewBox="0 0 1440 48" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 24 Q 45 0 90 24 T 180 24 T 270 24 T 360 24 T 450 24 T 540 24 T 630 24 T 720 24 T 810 24 T 900 24 T 990 24 T 1080 24 T 1170 24 T 1260 24 T 1350 24 T 1440 24 V48 H0Z" fill="var(--grey-50)"/>
+      <path d="M0 24 Q 45 0 90 24 T 180 24 T 270 24 T 360 24 T 450 24 T 540 24 T 630 24 T 720 24 T 810 24 T 900 24 T 990 24 T 1080 24 T 1170 24 T 1260 24 T 1350 24 T 1440 24" fill="none" stroke="var(--ink)" stroke-width="3"/>
+    </svg>
+  </section>
+
+  <section id="groups" class="band">
+    <div class="wrap">
       <div class="group-grid">
         {% for group in groups %}
           <a class="group-card" href="{{ url_for('group_detail',group_id=group.id) }}">
-            <span class="group-avatar">
-              {{ group.name[:1]|upper }}
-            </span>
+            <span class="group-avatar">{{ group.name[:1]|upper }}</span>
             <span class="group-info">
-              <b>
-                {{ group.name }}
-              </b>
-              <small>
-                {{ group.member_count }}
-                member
-                {% if group.member_count != 1 %}
-                  s
-                {% endif %}
-                · code
-                {{ group.invite_code }}
-              </small>
+              <b>{{ group.name }}</b>
+              <small>{{ group.member_count }} member{{ '' if group.member_count == 1 else 's' }} · code {{ group.invite_code }}</small>
             </span>
-            <span class="arrow">
-              ↗
-            </span>
+            <span class="arrow" aria-hidden="true">→</span>
           </a>
         {% else %}
           <div class="empty-card">
-            <div class="empty-icon">
-              ✳
-            </div>
-            <b>
-              Your next great meal starts with your people.
-            </b>
-            <span>
-              Create a group or join one with an invite code.
-            </span>
+            <b>No crews yet.</b>
+            <span>Start one below, or join a friend's crew with their invite code.</span>
           </div>
         {% endfor %}
       </div>
+
       <div class="forms-row">
-        <form class="inline-form" method="post" action="{{ url_for('create_group') }}">
-          <label for="group-name">
-            Start a friend group
-          </label>
+        <form class="chunk-card inline-form" method="post" action="{{ url_for('create_group') }}">
+          <h3>Start a crew</h3>
+          <label for="group-name">Crew name</label>
           <div class="input-action">
             <input id="group-name" name="name" placeholder="e.g. The Thursday Crew" maxlength="60" required>
-            <button class="button">
-              Create group
-            </button>
+            <button class="button">Create</button>
           </div>
         </form>
-        <form class="inline-form" method="post" action="{{ url_for('join_group') }}">
-          <label for="invite-code">
-            Have an invite code?
-          </label>
+        <form class="chunk-card inline-form" method="post" action="{{ url_for('join_group') }}">
+          <h3>Join a crew</h3>
+          <label for="invite-code">Invite code</label>
           <div class="input-action">
-            <input id="invite-code" name="invite_code" placeholder="Paste your group code" maxlength="12" required>
-            <button class="button button-dark">
-              Join
-            </button>
+            <input id="invite-code" name="invite_code" placeholder="Paste the code" maxlength="12" required>
+            <button class="button button-dark">Join</button>
           </div>
         </form>
       </div>
-    </section>
-  {% else %}
-    <section class="how">
-      <div>
-        <span class="step-no">
-          01
-        </span>
-        <b>
-          Drop a pin
-        </b>
-        <small>
-          Pick your neighborhood and filters.
-        </small>
-      </div>
-      <div>
-        <span class="step-no">
-          02
-        </span>
-        <b>
-          Swipe your own way
-        </b>
-        <small>
-          Everyone votes at their own pace.
-        </small>
-      </div>
-      <div>
-        <span class="step-no">
-          03
-        </span>
-        <b>
-          Go eat together
-        </b>
-        <small>
-          Unanimous yes? That's the spot.
-        </small>
-      </div>
-    </section>
-  {% endif %}
+    </div>
+  </section>
+{% endif %}
 {% endblock %}
