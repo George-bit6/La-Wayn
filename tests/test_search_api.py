@@ -49,8 +49,8 @@ class SearchRouteTests(unittest.TestCase):
         })
         self.assertEqual(create_session.call_args.args[-1], places)
 
-    def test_does_not_start_session_with_fewer_than_three_restaurants(self):
-        places = [{"name": "Only two"}] * 2
+    def test_does_not_start_session_with_fewer_than_two_restaurants(self):
+        places = [{"name": "Only one"}]
         data = {
             "title": "Dinner test",
             "lat": 33.8938,
@@ -71,7 +71,7 @@ class SearchRouteTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 400)
         self.assertEqual(response.get_json(), {
-            "error": "At least 3 restaurants must match. Try a larger radius or fewer filters.",
+            "error": "At least 2 restaurants must match to play. Try a larger radius or fewer filters.",
         })
         create_session.assert_not_called()
 

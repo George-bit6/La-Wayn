@@ -22,6 +22,18 @@ def ensure_database():
     models.init_db()
 
 
+def google_maps_url(lat, lon):
+    """Google Maps link that drops a pin at the exact coordinates (official Maps URLs format)."""
+    try:
+        lat, lon = float(lat), float(lon)
+    except (TypeError, ValueError):
+        return ""
+    return f"https://www.google.com/maps/search/?api=1&query={lat:.6f}%2C{lon:.6f}"
+
+
+app.jinja_env.globals["google_maps_url"] = google_maps_url
+
+
 @app.context_processor
 def template_globals():
     user = models.user_by_id(session["user_id"]) if session.get("user_id") else None
@@ -136,25 +148,70 @@ def search_page(group_id):
     return render_template("detail.html", group=group, members=models.group_members(group_id))
 
 
+MIN_PLACES = 2
+CUISINES = ("lebanese","middle_eastern","italian","japanese","chinese","mexican","indian","american","french","thai","mediterranean","pizza","burger","korean","vegan")
+
+
+def _flag(data, key):
+    return str(data.get(key, "")).lower() in ("true","1","on")
+
+
+def _search_params(data):
+    """Validate the shared search inputs used by the preview and session routes."""
+    lat, lon = validators.coordinates(data.get("lat"), data.get("lon"))
+    radius = validators.radius(data.get("radius_m", 3000))
+    cuisines = validators.choices(data.get("cuisines", []), set(CUISINES), "cuisines")
+    filters = {"cuisines": cuisines, "open_now": _flag(data, "open_now"), "vegetarian": _flag(data, "vegetarian"), "halal": _flag(data, "halal")}
+    try:
+        weekday, minute = int(data.get("local_weekday")), int(data.get("local_minute"))
+        if weekday not in range(7) or minute not in range(1440): raise ValueError
+    except (TypeError, ValueError):
+        from datetime import datetime
+        current = datetime.now(); weekday, minute = current.weekday(), current.hour*60+current.minute
+    return lat, lon, radius, filters, weekday, minute
+
+
+def _find_places(lat, lon, radius, filters, weekday, minute, cuisines=None):
+    return api_client.search_restaurants(lat,lon,radius,cuisines,filters["vegetarian"],filters["halal"],filters["open_now"],weekday,minute)
+
+
+def _preview_places(lat, lon, radius, filters, weekday, minute):
+    return api_client.find_restaurants(lat,lon,radius,None,filters["vegetarian"],filters["halal"],filters["open_now"],weekday,minute)
+
+
+@app.post("/groups/<int:group_id>/preview")
+@login_required
+def search_preview(group_id):
+    """Count the restaurants in range, overall and per cuisine, before a session starts."""
+    group_or_404(group_id)
+    data = request.get_json(silent=True) or {}
+    try:
+        lat, lon, radius, filters, weekday, minute = _search_params(data)
+        places, source = _preview_places(lat, lon, radius, filters, weekday, minute)
+    except validators.ValidationError as exc:
+        return jsonify(error=str(exc)), 400
+    except Exception:
+        app.logger.exception("Photon restaurant preview failed")
+        return jsonify(error="Couldn't count restaurants right now."), 502
+    place_cuisines = [[key for key in place.get("cuisine_keys", []) if key in CUISINES] for place in places]
+    counts = {key: sum(key in keys for keys in place_cuisines) for key in CUISINES}
+    # Photon results are nearest-first and capped, so a full page means more places exist beyond it.
+    capped = source == "photon" and len(places) >= api_client.PHOTON_MAX_RESULTS
+    # If no place carries a cuisine tag the source has no cuisine data, so counts are unknown rather than zero.
+    cuisine_data = any(place_cuisines)
+    return jsonify(source=source, total=len(places), capped=capped, cuisine_data=cuisine_data, counts=counts, place_cuisines=place_cuisines, minimum=MIN_PLACES)
+
+
 @app.post("/groups/<int:group_id>/search")
 @login_required
 def search_api(group_id):
     group_or_404(group_id)
     data = request.get_json(silent=True) or request.form
     try:
-        lat, lon = validators.coordinates(data.get("lat"), data.get("lon"))
-        radius = validators.radius(data.get("radius_m", 3000))
-        cuisines = validators.choices(data.get("cuisines", []), {"lebanese","middle_eastern","italian","japanese","chinese","mexican","indian","american","french","thai","mediterranean","pizza","burger","korean","vegan"}, "cuisines")
-        filters = {"cuisines": cuisines, "open_now": str(data.get("open_now", "")).lower() in ("true","1","on"), "vegetarian": str(data.get("vegetarian", "")).lower() in ("true","1","on"), "halal": str(data.get("halal", "")).lower() in ("true","1","on")}
-        try:
-            weekday, minute = int(data.get("local_weekday")), int(data.get("local_minute"))
-            if weekday not in range(7) or minute not in range(1440): raise ValueError
-        except (TypeError, ValueError):
-            from datetime import datetime
-            current = datetime.now(); weekday, minute = current.weekday(), current.hour*60+current.minute
-        places = api_client.search_restaurants(lat,lon,radius,cuisines,filters["vegetarian"],filters["halal"],filters["open_now"],weekday,minute)
-        if len(places) < 3:
-            return error_response("At least 3 restaurants must match. Try a larger radius or fewer filters.")
+        lat, lon, radius, filters, weekday, minute = _search_params(data)
+        places = _find_places(lat, lon, radius, filters, weekday, minute, filters["cuisines"])
+        if len(places) < MIN_PLACES:
+            return error_response(f"At least {MIN_PLACES} restaurants must match to play. Try a larger radius or fewer filters.")
         random.SystemRandom().shuffle(places)
         title = validators.text(data.get("title") or "Dinner decision", "Session name", 2, 80)
         sid = models.create_session(group_id,session["user_id"],title,lat,lon,radius,filters,places)

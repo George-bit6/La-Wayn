@@ -1,0 +1,8 @@
+{% macro logo(size='sm', tagline=None) %}
+  <span class="logo logo-{{ size }}" role="img" aria-label="La Wayn">
+    <span class="logo-word" aria-hidden="true"><span class="lw1">L</span><span class="lw2">a</span><span class="logo-gap"></span><span class="lw3">W</span><span class="lw4">a</span><span class="lw5">y</span><span class="lw6 logo-bite">n</span></span>
+    <i class="logo-crumb logo-crumb-1" aria-hidden="true"></i><i class="logo-crumb logo-crumb-2" aria-hidden="true"></i><i class="logo-crumb logo-crumb-3" aria-hidden="true"></i>
+    <i class="logo-smile" aria-hidden="true"></i>
+    {% if tagline %}<span class="logo-tag" aria-hidden="true">{{ tagline }}</span>{% endif %}
+  </span>
+{% endmacro %}
