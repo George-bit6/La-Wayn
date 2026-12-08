@@ -98,6 +98,24 @@ class PhotonFallbackTests(unittest.TestCase):
         self.assertEqual(places[0]["osm_id"], "osm-n-123")
         self.assertEqual(places[0]["osm_url"], "https://www.openstreetmap.org/node/123")
 
+    @patch("api_client._overpass_raw", side_effect=RuntimeError("all mirrors down"))
+    @patch("api_client._ssl_context", return_value=None)
+    @patch("api_client.urllib.request.urlopen")
+    def test_retries_photon_timeout_with_longer_timeout(self, urlopen, _ssl, _overpass):
+        urlopen.side_effect = [
+            TimeoutError("read timed out"),
+            _response({"features": []}),
+        ]
+
+        places, source = api_client.find_restaurants(0, 0, 3000, timeout=5)
+
+        self.assertEqual((places, source), ([], "photon"))
+        self.assertEqual(urlopen.call_count, 2)
+        self.assertEqual(
+            [call.kwargs["timeout"] for call in urlopen.call_args_list],
+            [5, 10],
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

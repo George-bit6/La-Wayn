@@ -1,5 +1,5 @@
 (() => {
-  const MIN_PLACES = 2;
+  const MIN_PLACES = 5;
   const form = document.querySelector('#search-form');
   const $ = (sel) => document.querySelector(sel);
   const lat = $('#lat'), lon = $('#lon'), label = $('#location-label');
@@ -131,9 +131,10 @@
       : preview.total;
     const note = dropped.length ? ` Removed ${dropped.join(', ')} (too few in range).` : '';
     if (n >= MIN_PLACES) {
-      const capped = preview.capped && !selected.length;
+      const deckCount = Math.min(n, preview.maximum);
+      const capped = n > preview.maximum || (preview.capped && !selected.length);
       const backup = preview.source === 'photon' ? ' (Backup data source: cuisine and diet info unavailable right now.)' : '';
-      setStatus('ok', capped ? `${n}+` : n, `${capped ? 'restaurants (nearest shown first)' : 'restaurants'} will be in your deck.${note}${backup}`);
+      setStatus('ok', capped ? `${deckCount} max` : deckCount, `${deckCount} restaurants${capped ? ` (maximum ${preview.maximum})` : ''} will be in your deck.${note}${backup}`);
       button.disabled = false;
     } else {
       const fix = selected.length ? 'Pick more cuisines, widen the radius, or turn off a filter.' : 'Widen the radius, move the pin, or turn off a filter.';

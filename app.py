@@ -148,7 +148,8 @@ def search_page(group_id):
     return render_template("detail.html", group=group, members=models.group_members(group_id))
 
 
-MIN_PLACES = 2
+MIN_PLACES = 5
+MAX_DECK_PLACES = 50
 CUISINES = ("lebanese","middle_eastern","italian","japanese","chinese","mexican","indian","american","french","thai","mediterranean","pizza","burger","korean","vegan")
 
 
@@ -199,7 +200,7 @@ def search_preview(group_id):
     capped = source == "photon" and len(places) >= api_client.PHOTON_MAX_RESULTS
     # If no place carries a cuisine tag the source has no cuisine data, so counts are unknown rather than zero.
     cuisine_data = any(place_cuisines)
-    return jsonify(source=source, total=len(places), capped=capped, cuisine_data=cuisine_data, counts=counts, place_cuisines=place_cuisines, minimum=MIN_PLACES)
+    return jsonify(source=source, total=len(places), capped=capped, cuisine_data=cuisine_data, counts=counts, place_cuisines=place_cuisines, minimum=MIN_PLACES, maximum=MAX_DECK_PLACES)
 
 
 @app.post("/groups/<int:group_id>/search")
@@ -213,6 +214,7 @@ def search_api(group_id):
         if len(places) < MIN_PLACES:
             return error_response(f"At least {MIN_PLACES} restaurants must match to play. Try a larger radius or fewer filters.")
         random.SystemRandom().shuffle(places)
+        places = places[:MAX_DECK_PLACES]
         title = validators.text(data.get("title") or "Dinner decision", "Session name", 2, 80)
         sid = models.create_session(group_id,session["user_id"],title,lat,lon,radius,filters,places)
         return jsonify(redirect=url_for("session_page",session_id=sid), count=len(places)) if request.is_json else redirect(url_for("session_page",session_id=sid))

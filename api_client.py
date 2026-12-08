@@ -143,7 +143,12 @@ def find_restaurants(lat, lon, radius_m, cuisines=None, vegetarian=False,
         records, source = _overpass_raw(lat, lon, radius_m), "overpass"
     except Exception as exc:
         log.warning("Falling back to Photon: %s", exc)
-        records, source = _photon_raw(lat, lon, radius_m, timeout), "photon"
+        try:
+            records = _photon_raw(lat, lon, radius_m, timeout)
+        except TimeoutError:
+            log.warning("Photon request timed out; retrying with a longer timeout")
+            records = _photon_raw(lat, lon, radius_m, timeout * 2)
+        source = "photon"
     places = _normalize(records, lat, lon, radius_m, cuisines, vegetarian, halal, open_now, weekday, minute_of_day)
     return places, source
 

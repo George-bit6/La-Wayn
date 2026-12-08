@@ -12,7 +12,7 @@
   <div class="finder-head">
     <span class="eyebrow">New session</span>
     <h1>Where are we eating?</h1>
-    <p class="muted">Drop a pin, set a radius and narrow it down. You need at least 2 restaurants to play. We'll build a shared deck for {{ group.name }}.</p>
+    <p class="muted">Drop a pin, set a radius and narrow it down. You need at least 5 restaurants to play. We'll build a shared deck for {{ group.name }}.</p>
   </div>
 
   <form id="search-form" class="finder" action="{{ url_for('search_api',group_id=group.id) }}" data-preview-url="{{ url_for('search_preview',group_id=group.id) }}" method="post">

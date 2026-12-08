@@ -21,7 +21,7 @@ Open http://127.0.0.1:5000. The first registered account can create a group and 
 
 1. Create an account, create a friend group, or join with an invite code.
 2. Start a session by dropping a map pin, setting a search radius, and choosing cuisine, open-now, vegetarian, or halal filters.
-3. Group members join the active session and swipe through the shared shuffled deck. A unanimous yes ends the round with a match. At least 2 restaurants must be in range to play.
+3. Group members join the active session and swipe through the shared shuffled deck. A unanimous yes ends the round with a match. At least 5 restaurants must be in range to play.
 4. When the deck is exhausted, the top three liked places become a short runoff deck.
 5. Keep session history with the group, then add a visit rating to a restaurant so the group's average appears on future cards.
 
