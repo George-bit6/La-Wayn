@@ -283,4 +283,9 @@ def place_detail(place_id):
 
 
 if __name__ == "__main__":
-    app.run(debug=os.environ.get("FLASK_DEBUG") == "1", port=int(os.environ.get("PORT",5000)))
+    # Render (and most hosts) set PORT and need the app to listen on all interfaces.
+    app.run(
+        host=os.environ.get("HOST", "0.0.0.0"),
+        port=int(os.environ.get("PORT", 5000)),
+        debug=os.environ.get("FLASK_DEBUG") == "1",
+    )
